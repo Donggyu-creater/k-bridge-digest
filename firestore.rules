@@ -1,0 +1,134 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection users (ID: {uid}) -> Server-managed profile & Pro membership status.
+//   fields: uid: string (<= 128), email: string (<= 254), displayName: string (<= 120),
+//           photoURL: string (<= 512), plan: 'free'|'pro', proSource: string (<= 60),
+//           proActivatedAt: string (<= 40), createdAt: string (<= 40), updatedAt: string (<= 40).
+// - Collection userPlans (ID: {uid}_{opportunityId}) -> Owner-only bookmarks, 14-day checklist progress, and notes.
+//   fields: ownerId: string (required, immutable, == request.auth.uid, <= 128),
+//           opportunityId: string (required, immutable, 1..80, ^[a-zA-Z0-9_-]+$),
+//           opportunityTitle: string (required, 1..160),
+//           bookmarked: bool (required),
+//           completedTaskIds: list of strings (required, size <= 30, unique),
+//           notes: string (required, size <= 2000),
+//           updatedAt: string (required, 10..40, ISO-8601 prefix).
+// - Collections opportunities, reports, subscribers, sponsorInquiries, newsletterDispatches, billingEvents ->
+//   Server-owned collections accessed exclusively via Express backend (firebase-admin/firestore)
+//   with Firebase Admin verifyIdToken, Pro paywall redaction, and admin email authorization.
+//
+// Access Matrix:
+// - users/{uid}: get: owner only (isOwner(uid)); list/create/update/delete: denied (server Admin SDK only to prevent Pro tier escalation).
+// - userPlans/{planId}: get/list: owner only (resource.data.ownerId == request.auth.uid);
+//   create: owner only with doc ID == uid + '_' + opportunityId and isValidUserPlan;
+//   update: owner only with immutable ownerId & opportunityId and isValidUserPlan;
+//   delete: owner only.
+// - opportunities/{oppId}, reports/{reportId}, subscribers/{subId}, sponsorInquiries/{inqId},
+//   newsletterDispatches/{dispatchId}, billingEvents/{eventId}: read/write denied on client SDK (server Admin SDK only).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidIsoTimestamp(ts) {
+      return ts is string
+        && ts.size() >= 10
+        && ts.size() <= 40
+        && ts.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}.*$");
+    }
+
+    function isValidUserPlan(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'opportunityId',
+          'opportunityTitle',
+          'bookmarked',
+          'completedTaskIds',
+          'notes',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'opportunityId',
+          'opportunityTitle',
+          'bookmarked',
+          'completedTaskIds',
+          'notes',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && data.opportunityId is string
+        && data.opportunityId.size() > 0
+        && data.opportunityId.size() <= 80
+        && data.opportunityId.matches("^[a-zA-Z0-9_-]+$")
+        && data.opportunityTitle is string
+        && data.opportunityTitle.size() > 0
+        && data.opportunityTitle.size() <= 160
+        && data.bookmarked is bool
+        && data.completedTaskIds is list
+        && data.completedTaskIds.size() <= 30
+        && data.completedTaskIds.toSet().size() == data.completedTaskIds.size()
+        && data.notes is string
+        && data.notes.size() <= 2000
+        && isValidIsoTimestamp(data.updatedAt);
+    }
+
+    // Owner-readable user membership profile (mutated solely by verified server Admin SDK)
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow list, create, update, delete: if false;
+    }
+
+    // Per-user localization bookmarks, 14-day execution checklist progress, and launch notes
+    match /userPlans/{planId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && isValidUserPlan(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && planId == request.auth.uid + '_' + request.resource.data.opportunityId;
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && isValidUserPlan(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'opportunityId'])
+        && planId == request.auth.uid + '_' + resource.data.opportunityId;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Server-managed catalog & PII-sensitive collections (accessed only via backend Admin SDK)
+    match /opportunities/{oppId} {
+      allow read, write: if false;
+    }
+
+    match /reports/{reportId} {
+      allow read, write: if false;
+    }
+
+    match /subscribers/{subId} {
+      allow read, write: if false;
+    }
+
+    match /sponsorInquiries/{inqId} {
+      allow read, write: if false;
+    }
+
+    match /newsletterDispatches/{dispatchId} {
+      allow read, write: if false;
+    }
+
+    match /billingEvents/{eventId} {
+      allow read, write: if false;
+    }
+  }
+}

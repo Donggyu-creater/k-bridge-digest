@@ -1,0 +1,26 @@
+# Dependencies & build output
+node_modules/
+dist/
+
+# Environment & secrets
+.env
+.env.*
+*.log
+.DS_Store
+
+# Host / container home dotfiles (safety guard)
+/.android/
+/.gradle/
+/.gemini/
+/.config/
+/.cache/
+/.bun/
+/.npm/
+/.local/
+/.ssh/
+/.bashrc
+/.bash_logout
+/.profile
+/.bash_history
+/.gitconfig
+/upload/

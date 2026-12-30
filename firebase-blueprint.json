@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile & Membership",
+      "description": "Server-managed user profile storing verified membership tier (free or pro) and admin flag",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 512 },
+        "plan": { "type": "string", "enum": ["free", "pro"] },
+        "proSource": { "type": "string", "maxLength": 60 },
+        "proActivatedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["uid", "email", "plan", "createdAt", "updatedAt"]
+    },
+    "UserPlan": {
+      "title": "User Localization Execution Plan",
+      "description": "Per-user bookmark, 14-day localization checklist progress, and personal launch notes for an opportunity",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "opportunityId": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "opportunityTitle": { "type": "string", "maxLength": 160 },
+        "bookmarked": { "type": "boolean" },
+        "completedTaskIds": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 64 },
+          "maxItems": 30
+        },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "opportunityId", "opportunityTitle", "bookmarked", "completedTaskIds", "notes", "updatedAt"]
+    },
+    "Opportunity": {
+      "title": "Global Micro-SaaS Localization Opportunity",
+      "description": "Verified $10K+ MRR global software opportunity scored for Korean market localization",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 80 },
+        "name": { "type": "string", "maxLength": 140 },
+        "globalReference": { "type": "string", "maxLength": 140 },
+        "globalUrl": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "maxLength": 60 },
+        "oneLiner": { "type": "string", "maxLength": 260 },
+        "globalMrrUsd": { "type": "number" },
+        "globalMrrLabel": { "type": "string", "maxLength": 60 },
+        "opportunityScore": { "type": "number" },
+        "trendVelocity": { "type": "number" },
+        "painClarity": { "type": "number" },
+        "soloFeasibility": { "type": "number" },
+        "krFitScore": { "type": "number" },
+        "difficulty": { "type": "string", "maxLength": 40 },
+        "buildTime": { "type": "string", "maxLength": 40 },
+        "competitionLevel": { "type": "string", "maxLength": 40 },
+        "monetizationModel": { "type": "string", "maxLength": 60 },
+        "estKrMrrMinKrw": { "type": "number" },
+        "estKrMrrMaxKrw": { "type": "number" },
+        "krMonthlySearchVolume": { "type": "number" },
+        "isFeaturedFree": { "type": "boolean" },
+        "sourceChannel": { "type": "string", "maxLength": 60 },
+        "publishedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["slug", "name", "category", "opportunityScore", "isFeaturedFree", "publishedAt"]
+    },
+    "Report": {
+      "title": "Weekly Deep-Dive Report Issue",
+      "description": "Weekly curated editorial digest issue highlighting top 3 Korean localization opportunities",
+      "type": "object",
+      "properties": {
+        "issueNumber": { "type": "number" },
+        "slug": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 200 },
+        "subtitle": { "type": "string", "maxLength": 360 },
+        "publishedDate": { "type": "string", "maxLength": 40 },
+        "isFreePublic": { "type": "boolean" },
+        "featuredOpportunityIds": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["issueNumber", "slug", "title", "publishedDate", "isFreePublic"]
+    },
+    "Subscriber": {
+      "title": "Newsletter Subscriber",
+      "description": "Email subscriber for weekly Monday morning K-Bridge Digest",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 254 },
+        "role": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["active", "unsubscribed"] },
+        "source": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["email", "status", "createdAt"]
+    },
+    "SponsorInquiry": {
+      "title": "B2B Tech Sponsorship Inquiry",
+      "description": "Inbound B2B sponsorship inquiry submitted via media kit form",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string", "maxLength": 120 },
+        "contactName": { "type": "string", "maxLength": 80 },
+        "contactEmail": { "type": "string", "maxLength": 254 },
+        "slotType": { "type": "string", "maxLength": 80 },
+        "budgetRange": { "type": "string", "maxLength": 60 },
+        "message": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["new", "reviewing", "booked"] },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["companyName", "contactName", "contactEmail", "slotType", "status", "createdAt"]
+    },
+    "NewsletterDispatch": {
+      "title": "Newsletter Dispatch Log",
+      "description": "Record of assembled and dispatched weekly TOP 3 newsletter issues",
+      "type": "object",
+      "properties": {
+        "subject": { "type": "string", "maxLength": 200 },
+        "opportunityIds": { "type": "array", "items": { "type": "string" } },
+        "recipientCount": { "type": "number" },
+        "deliveryMode": { "type": "string", "maxLength": 40 },
+        "htmlPreview": { "type": "string" },
+        "triggeredBy": { "type": "string", "maxLength": 254 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["subject", "recipientCount", "deliveryMode", "createdAt"]
+    },
+    "BillingEvent": {
+      "title": "Billing & Pro Activation Event",
+      "description": "Audit log for TossPayments/LemonSqueezy checkout, promo activations, and early-bird waitlist signups",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 254 },
+        "provider": { "type": "string", "maxLength": 40 },
+        "eventType": { "type": "string", "maxLength": 60 },
+        "amountKrw": { "type": "number" },
+        "status": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["email", "provider", "eventType", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "UserProfile",
+      "description": "Owner-readable, server-managed user profiles and Pro membership status"
+    },
+    "/userPlans/{planId}": {
+      "schema": "UserPlan",
+      "description": "Owner-only bookmarks, 14-day localization execution checklist progress, and personal notes"
+    },
+    "/opportunities/{oppId}": {
+      "schema": "Opportunity",
+      "description": "Server-managed catalog of verified $10K+ MRR global SaaS opportunities scored for Korea"
+    },
+    "/reports/{reportId}": {
+      "schema": "Report",
+      "description": "Server-managed weekly deep-dive editorial reports"
+    },
+    "/subscribers/{subId}": {
+      "schema": "Subscriber",
+      "description": "Server-managed newsletter subscriber list (PII protected)"
+    },
+    "/sponsorInquiries/{inqId}": {
+      "schema": "SponsorInquiry",
+      "description": "Server-managed B2B tech sponsorship inquiries (PII protected)"
+    },
+    "/newsletterDispatches/{dispatchId}": {
+      "schema": "NewsletterDispatch",
+      "description": "Server-managed weekly newsletter HTML snapshots and delivery logs"
+    },
+    "/billingEvents/{eventId}": {
+      "schema": "BillingEvent",
+      "description": "Server-managed payment adapter events, promo redemptions, and Pro waitlist records"
+    }
+  }
+}
